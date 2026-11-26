@@ -176,6 +176,11 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             response.headers.setdefault(header, value)
         if request.url.path not in _DOCS_PATHS:
             response.headers.setdefault("Content-Security-Policy", _CSP)
+        # Static assets ship without Cache-Control, so browsers fall back to
+        # heuristic caching and keep serving stale CSS/JS after a deploy.
+        # Revalidate on every use; the ETag still makes the reload a 304.
+        if request.url.path.startswith("/static/") or request.url.path == "/":
+            response.headers.setdefault("Cache-Control", "no-cache")
         if self.environment == "production":
             response.headers.setdefault(
                 "Strict-Transport-Security",

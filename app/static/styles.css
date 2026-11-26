@@ -280,7 +280,6 @@ svg {
   gap: 12px;
   align-items: center;
 }
-
 .eyebrow-rule {
   display: inline-block;
   width: 34px;
@@ -316,6 +315,7 @@ svg {
   display: flex;
   justify-content: flex-end;
   padding-right: 14px;
+  animation: scope-enter 760ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
 }
 
 .scope {
@@ -330,6 +330,7 @@ svg {
   box-shadow:
     inset 0 0 0 12px rgba(251, 253, 248, 0.35),
     0 26px 70px rgba(20, 52, 41, 0.09);
+  animation: scope-float 9s ease-in-out infinite;
 }
 
 .scope-ring,
@@ -397,6 +398,7 @@ svg {
   border-radius: 50%;
   box-shadow: 0 0 0 6px rgba(9, 107, 85, 0.12);
   transform: translate(-50%, -50%);
+  animation: core-breathe 4.5s ease-in-out infinite;
 }
 
 .scope-ping {
@@ -561,7 +563,6 @@ svg {
   padding-left: 10px;
   color: var(--muted);
 }
-
 .input-icon svg {
   width: 21px;
   height: 21px;
@@ -629,6 +630,31 @@ svg {
   transform: none;
 }
 
+/* Busy state: arrow gives way to a spinner, width stays put. */
+
+.input-shell .button--primary {
+  justify-content: center;
+  min-width: 140px;
+}
+
+.button-spinner {
+  display: none;
+  width: 15px;
+  height: 15px;
+  border: 2px solid rgba(255, 255, 255, 0.32);
+  border-top-color: var(--lime);
+  border-radius: 50%;
+}
+
+#scan-form[aria-busy="true"] .button-spinner {
+  display: block;
+  animation: spin 700ms linear infinite;
+}
+
+#scan-form[aria-busy="true"] .button-arrow {
+  display: none;
+}
+
 .button-arrow {
   width: 18px;
   height: 18px;
@@ -686,7 +712,132 @@ svg {
   transition:
     color 140ms ease,
     background-color 140ms ease,
+    border-color 140ms ease,
+    transform 140ms ease;
+}
+
+.example-chip:active {
+  transform: scale(0.95);
+}
+
+/* Paste affordance: one tap to fill the field on a phone. */
+
+.paste-button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-right: 4px;
+  padding: 7px 11px;
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    transform 140ms ease;
+}
+
+.paste-button svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.paste-button:hover {
+  background: #d5ebdc;
+  border-color: rgba(9, 107, 85, 0.18);
+}
+
+.paste-button:active {
+  transform: scale(0.95);
+}
+
+/* History search and filters */
+
+.recent-tools {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.history-search {
+  width: 100%;
+  padding: 8px 11px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.history-search:focus {
+  border-color: rgba(9, 107, 85, 0.4);
+  box-shadow: 0 0 0 3px rgba(9, 107, 85, 0.1);
+  outline: 0;
+}
+
+.history-search::placeholder {
+  color: var(--muted);
+}
+
+.history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.filter-chip {
+  padding: 4px 9px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease,
     border-color 140ms ease;
+}
+
+.filter-chip:hover {
+  color: var(--accent-deep);
+  border-color: rgba(9, 107, 85, 0.25);
+}
+
+.filter-chip.is-active {
+  color: #fff;
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
+}
+
+.recent-no-match {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.recent-more {
+  margin-top: 10px;
 }
 
 .example-chip:hover {
@@ -708,6 +859,7 @@ svg {
 /* Idle explanation card */
 
 .result-stage {
+  position: relative;
   min-width: 0;
 }
 
@@ -723,6 +875,7 @@ svg {
     var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-xl);
+  animation: card-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .signals-card::after {
@@ -953,6 +1106,7 @@ svg {
 .progress-steps li.is-active span {
   background: var(--accent);
   box-shadow: 0 0 0 4px rgba(9, 107, 85, 0.11);
+  animation: step-pulse 1.8s ease-out infinite;
 }
 
 .progress-steps li.is-done {
@@ -1828,6 +1982,20 @@ svg {
   font-size: 0.69rem;
 }
 
+/* Visible build marker: makes a stale page obvious at a glance. */
+
+.build-stamp {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 7px;
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+}
+
 .footer-nav {
   display: flex;
   gap: 18px;
@@ -1923,6 +2091,37 @@ svg {
   }
 }
 
+@keyframes scope-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes scope-float {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-7px) scale(1.012);
+  }
+}
+
+@keyframes core-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 6px rgba(9, 107, 85, 0.12);
+  }
+  50% {
+    box-shadow: 0 0 0 11px rgba(9, 107, 85, 0.04);
+  }
+}
+
 @keyframes scope-ping {
   0% {
     box-shadow: 0 0 0 0 rgba(9, 107, 85, 0.3);
@@ -1965,6 +2164,138 @@ svg {
   to {
     opacity: 1;
   }
+}
+
+@keyframes card-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes step-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(9, 107, 85, 0.3);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(9, 107, 85, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(9, 107, 85, 0);
+  }
+}
+
+@keyframes input-sweep {
+  0% {
+    box-shadow: 0 0 0 0 rgba(9, 107, 85, 0.22);
+  }
+  100% {
+    box-shadow: 0 0 0 9px rgba(9, 107, 85, 0);
+  }
+}
+
+.input-shell.is-prefilled {
+  animation: input-sweep 480ms ease-out both;
+}
+
+/* Hero settles in on first paint, one line at a time. */
+.hero-copy > * {
+  animation: card-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-copy > *:nth-child(1) {
+  animation-delay: 40ms;
+}
+
+.hero-copy > *:nth-child(2) {
+  animation-delay: 110ms;
+}
+
+.hero-copy > *:nth-child(3) {
+  animation-delay: 180ms;
+}
+
+.check-panel {
+  animation: card-in 520ms cubic-bezier(0.22, 1, 0.36, 1) 250ms both;
+}
+
+@keyframes verdict-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Stage transitions: cards lift away instead of snapping out of existence. */
+
+.stage-card.is-leaving {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+  animation: card-out 160ms ease both;
+}
+
+/* Verdict badge pop, replayed on every result reveal. */
+
+.verdict-symbol.is-popping {
+  animation: verdict-pop 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Recent checks arrive in sequence rather than all at once. */
+
+.recent-list > li {
+  animation: card-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.recent-list > li:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.recent-list > li:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.recent-list > li:nth-child(4) {
+  animation-delay: 120ms;
+}
+
+.recent-list > li:nth-child(5) {
+  animation-delay: 160ms;
+}
+
+.recent-list > li:nth-child(6) {
+  animation-delay: 200ms;
+}
+
+/* Scroll reveal. Content only hides once JS has confirmed it can reveal it. */
+
+.js-reveal .reveal {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.js-reveal .reveal.is-revealed {
+  animation: card-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Responsive */
@@ -2036,19 +2367,47 @@ svg {
 
   .hero {
     grid-template-columns: 1fr;
-    padding: 36px 0 30px;
+    padding: 20px 0 18px;
   }
 
   .hero-scope {
     display: none;
   }
 
+  /* On a phone the only job is "paste a link", so the hero stops being a
+     billboard and becomes a signpost. */
   .hero-title {
     max-width: none;
+    margin: 12px 0 10px;
+    font-size: clamp(1.9rem, 8vw, 2.5rem);
+    line-height: 1.02;
+  }
+
+  .hero-title br {
+    display: none;
   }
 
   .hero-lede {
     max-width: 32rem;
+    font-size: 0.92rem;
+    line-height: 1.55;
+  }
+
+  .eyebrow {
+    font-size: 0.6rem;
+  }
+
+  .paste-button {
+    padding: 8px 10px;
+  }
+
+  .paste-button span {
+    display: none;
+  }
+
+  .paste-button svg {
+    width: 16px;
+    height: 16px;
   }
 
   .check-panel {
@@ -2175,7 +2534,8 @@ svg {
   }
 
   .hero-title {
-    font-size: clamp(2.55rem, 12.5vw, 3.5rem);
+    font-size: clamp(1.85rem, 7.6vw, 2.3rem);
+    margin: 10px 0 8px;
   }
 
   .check-panel {
@@ -2184,7 +2544,7 @@ svg {
   }
 
   .input-shell {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     padding: 6px;
   }
 
@@ -2272,5 +2632,10 @@ svg {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .js-reveal .reveal {
+    opacity: 1;
+    transform: none;
   }
 }

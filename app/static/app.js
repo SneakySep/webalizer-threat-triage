@@ -5,6 +5,7 @@
   const HISTORY_KEY = "webalizer.history.v1";
   const KEY_STORAGE_KEY = "webalizer.apiKey";
   const MAX_HISTORY = 6;
+  const HISTORY_PAGE = 6;
   const POLL_TIMEOUT_MS = 150000;
 
   const $ = (id) => document.getElementById(id);
@@ -65,6 +66,11 @@
     errorDismiss: $("error-dismiss-button"),
     recentList: $("recent-list"),
     recentEmpty: $("recent-empty"),
+    recentNoMatch: $("recent-no-match"),
+    recentMore: $("recent-more"),
+    historySearch: $("history-search"),
+    historyFilters: document.querySelectorAll(".filter-chip"),
+    pasteButton: $("paste-button"),
     recentFoot: $("recent-foot"),
     clearHistory: $("clear-history-button"),
     keyDialog: $("key-dialog"),
@@ -185,6 +191,10 @@
   let pendingKeyCancel = null;
   let history = loadHistory();
   let usingServerHistory = false;
+  let historyQuery = "";
+  let historyVerdict = "all";
+  let historyLimit = HISTORY_PAGE;
+  let serverTotal = 0;
   let currentResult = null;
   let currentReportId = null;
 
@@ -199,11 +209,33 @@
   }
 
   function show(element) {
+    if (!element) {
+      return;
+    }
+    element.classList.remove("is-leaving");
     element.hidden = false;
   }
 
   function hide(element) {
-    element.hidden = true;
+    if (!element || element.hidden) {
+      return;
+    }
+    if (isReducedMotion() || !element.classList.contains("stage-card")) {
+      element.hidden = true;
+      return;
+    }
+    element.classList.add("is-leaving");
+    element.addEventListener(
+      "animationend",
+      () => {
+        if (!element.classList.contains("is-leaving")) {
+          return;
+        }
+        element.classList.remove("is-leaving");
+        element.hidden = true;
+      },
+      { once: true },
+    );
   }
 
   function readSessionValue(key) {
@@ -427,6 +459,61 @@
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
+  function popVerdict() {
+    if (isReducedMotion()) {
+      return;
+    }
+    elements.verdictSymbol.classList.remove("is-popping");
+    void elements.verdictSymbol.offsetWidth;
+    elements.verdictSymbol.classList.add("is-popping");
+  }
+
+  function countUp(element, target, duration = 600) {
+    if (isReducedMotion() || !Number.isFinite(target) || target <= 0) {
+      element.textContent = formatNumber(target);
+      return;
+    }
+    const start = window.performance.now();
+    const step = (now) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      element.textContent = formatNumber(Math.round(target * eased));
+      if (progress < 1) {
+        window.requestAnimationFrame(step);
+      }
+    };
+    element.textContent = formatNumber(0);
+    window.requestAnimationFrame(step);
+  }
+
+  function initScrollReveal() {
+    const targets = document.querySelectorAll(
+      ".how-panel, .trust-panel, .signal-list li, .how-steps li",
+    );
+    if (!targets.length) {
+      return;
+    }
+    if (isReducedMotion() || !("IntersectionObserver" in window)) {
+      targets.forEach((element) => element.classList.add("is-revealed"));
+      return;
+    }
+    document.documentElement.classList.add("js-reveal");
+    targets.forEach((element) => element.classList.add("reveal"));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) {
+            return;
+          }
+          entry.target.classList.add("is-revealed");
+          observer.unobserve(entry.target);
+        });
+      },
+      { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
+    );
+    targets.forEach((element) => observer.observe(element));
+  }
+
   function reveal(element) {
     window.requestAnimationFrame(() => {
       element.scrollIntoView({
@@ -534,7 +621,7 @@
     elements.resultTarget.textContent = result.target || lastScanTarget;
     elements.resultTarget.title = result.target || lastScanTarget;
 
-    elements.detectionCount.textContent = formatNumber(flagged);
+    countUp(elements.detectionCount, flagged);
     elements.scoreTotal.textContent = total ? `/ ${formatNumber(total)}` : "";
     if (total) {
       const percent = Math.max(flagged > 0 ? 3 : 0, Math.min(100, (flagged / total) * 100));
@@ -666,6 +753,7 @@
     hide(elements.progressCard);
     hide(elements.errorCard);
     show(elements.resultCard);
+    popVerdict();
     elements.resultCard.focus({ preventScroll: true });
     reveal(elements.resultCard);
     announce(`${content.badge}. ${content.title}`);
@@ -837,7 +925,7 @@
 
   async function loadServerHistory() {
     try {
-      const { data } = await request(`/reports?limit=${MAX_HISTORY}`);
+      const { data } = await request(`/reports?limit=${historyLimit}`);
       if (!data || !Array.isArray(data.items)) {
         return;
       }
@@ -847,9 +935,10 @@
         return;
       }
       usingServerHistory = true;
+      serverTotal = Number(data.total) || data.items.length;
       history = data.items.map(historyEntryFromSummary);
       elements.recentFoot.textContent = history.length
-        ? "Saved on this server. Newest first."
+        ? `Saved on this server. Showing ${history.length} of ${serverTotal}.`
         : "No checks saved yet.";
       renderHistory();
     } catch {
@@ -858,19 +947,47 @@
     }
   }
 
+  function visibleHistory() {
+    const query = historyQuery.trim().toLowerCase();
+    return history.filter((entry) => {
+      if (historyVerdict !== "all" && entry.verdict !== historyVerdict) {
+        return false;
+      }
+      if (!query) {
+        return true;
+      }
+      return String(entry.target || "").toLowerCase().includes(query);
+    });
+  }
+
   function renderHistory() {
     elements.recentList.replaceChildren();
 
+    const filtered = visibleHistory();
+    const shown = filtered.slice(0, historyLimit);
+    const isFiltering = historyQuery.trim() !== "" || historyVerdict !== "all";
+
+    elements.recentNoMatch.hidden = !(filtered.length === 0 && history.length > 0);
+    elements.recentEmpty.hidden = history.length !== 0;
+
     if (history.length === 0) {
-      show(elements.recentEmpty);
       hide(elements.clearHistory);
+      elements.recentMore.hidden = true;
       return;
     }
 
-    hide(elements.recentEmpty);
     elements.clearHistory.hidden = usingServerHistory;
 
-    history.forEach((entry) => {
+    const remaining = filtered.length - shown.length;
+    const canLoadMore = usingServerHistory && serverTotal > history.length && !isFiltering;
+    elements.recentMore.hidden = !(remaining > 0 || canLoadMore);
+    if (!elements.recentMore.hidden) {
+      elements.recentMore.textContent = canLoadMore
+        ? `Show more (${serverTotal - history.length} older)`
+        : `Show ${Math.min(remaining, HISTORY_PAGE)} more`;
+    }
+
+    shown.forEach((entry) => {
       const listItem = document.createElement("li");
       const button = document.createElement("button");
       button.type = "button";
@@ -1234,11 +1351,62 @@
 
   elements.input.addEventListener("input", clearFormError);
 
+  if (elements.pasteButton && navigator.clipboard && navigator.clipboard.readText) {
+    elements.pasteButton.hidden = false;
+    elements.pasteButton.addEventListener("click", async () => {
+      try {
+        const text = (await navigator.clipboard.readText()).trim();
+        if (!text) {
+          announce("Your clipboard is empty.");
+          return;
+        }
+        elements.input.value = text;
+        clearFormError();
+        elements.input.focus();
+        announce("Pasted from your clipboard.");
+      } catch {
+        announce("Couldn’t read the clipboard. Paste with Ctrl+V instead.");
+        elements.input.focus();
+      }
+    });
+  }
+
+  elements.historySearch.addEventListener("input", () => {
+    historyQuery = elements.historySearch.value;
+    historyLimit = HISTORY_PAGE;
+    renderHistory();
+  });
+
+  elements.historyFilters.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      historyVerdict = chip.dataset.filter || "all";
+      historyLimit = HISTORY_PAGE;
+      elements.historyFilters.forEach((other) => {
+        other.classList.toggle("is-active", other === chip);
+        other.setAttribute("aria-pressed", String(other === chip));
+      });
+      renderHistory();
+    });
+  });
+
+  elements.recentMore.addEventListener("click", () => {
+    if (usingServerHistory && serverTotal > history.length) {
+      historyLimit += HISTORY_PAGE;
+      loadServerHistory();
+      return;
+    }
+    historyLimit += HISTORY_PAGE;
+    renderHistory();
+  });
+
   document.querySelectorAll(".example-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
       const target = chip.dataset.target || "";
       elements.input.value = target;
       clearFormError();
+      elements.inputShell.classList.remove("is-prefilled");
+      void elements.inputShell.offsetWidth;
+      elements.inputShell.classList.add("is-prefilled");
       startScan(target);
     });
   });
@@ -1298,11 +1466,17 @@
     cancelKeyDialog();
   });
 
+  initScrollReveal();
   renderHistory();
   loadServerHistory();
 
   const permalinkMatch = window.location.pathname.match(/^\/r\/([0-9a-fA-F-]{36})$/);
   if (permalinkMatch) {
     loadReportById(permalinkMatch[1]);
+  } else if (window.matchMedia("(min-width: 721px)").matches) {
+    // Put the cursor where the work starts. Skipped on permalinks, which have a
+    // result to show, and on narrow screens, where focusing would pop the
+    // on-screen keyboard over the page before the user asked for it.
+    elements.input.focus({ preventScroll: true });
   }
 })();

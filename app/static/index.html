@@ -110,7 +110,22 @@
                   maxlength="4096"
                   required
                 />
+                <button
+                  id="paste-button"
+                  class="paste-button"
+                  type="button"
+                  aria-label="Paste from clipboard"
+                  title="Paste from clipboard"
+                  hidden
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="8" y="3" width="8" height="4" rx="1.4" />
+                    <path d="M16 5h2.5A1.5 1.5 0 0 1 20 6.5v13A1.5 1.5 0 0 1 18.5 21h-13A1.5 1.5 0 0 1 4 19.5v-13A1.5 1.5 0 0 1 5.5 5H8" />
+                  </svg>
+                  <span>Paste</span>
+                </button>
                 <button id="scan-button" class="button button--primary" type="submit">
+                  <span class="button-spinner" aria-hidden="true"></span>
                   <span class="button-label">Check it</span>
                   <svg class="button-arrow" viewBox="0 0 20 20" aria-hidden="true">
                     <path d="M4 10h11M11 5l5 5-5 5" />
@@ -132,7 +147,7 @@
           </section>
 
           <div id="result-stage" class="result-stage">
-            <section class="signals-card" id="signals-card" aria-labelledby="signals-title">
+            <section class="signals-card stage-card" id="signals-card" aria-labelledby="signals-title">
               <div class="signals-intro">
                 <p class="section-kicker">The short version</p>
                 <h2 id="signals-title">One click can hide a lot.</h2>
@@ -167,7 +182,7 @@
             </section>
 
             <section
-              class="progress-card"
+              class="progress-card stage-card"
               id="scan-progress"
               aria-labelledby="progress-title"
               hidden
@@ -205,7 +220,7 @@
             </section>
 
             <section
-              class="result-card"
+              class="result-card stage-card"
               id="result-card"
               aria-labelledby="verdict-title"
               tabindex="-1"
@@ -305,7 +320,7 @@
               </div>
             </section>
 
-            <section class="error-card" id="error-card" role="alert" hidden>
+            <section class="error-card stage-card" id="error-card" role="alert" hidden>
               <p class="section-kicker">That didn’t work</p>
               <h2 id="error-title">We hit a snag.</h2>
               <p id="error-message"></p>
@@ -327,6 +342,23 @@
                 Clear
               </button>
             </div>
+            <div class="recent-tools">
+              <label class="visually-hidden" for="history-search">Search recent checks</label>
+              <input
+                id="history-search"
+                class="history-search"
+                type="search"
+                placeholder="Search a link…"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <div class="history-filters" role="group" aria-label="Filter by verdict">
+                <button class="filter-chip is-active" type="button" data-filter="all">All</button>
+                <button class="filter-chip" type="button" data-filter="harmless">Safe</button>
+                <button class="filter-chip" type="button" data-filter="suspicious">Careful</button>
+                <button class="filter-chip" type="button" data-filter="malicious">Danger</button>
+              </div>
+            </div>
             <div class="recent-empty" id="recent-empty">
               <span class="recent-empty-mark" aria-hidden="true">
                 <svg viewBox="0 0 24 24">
@@ -336,7 +368,13 @@
               </span>
               <p>Nothing here yet. Your last few checks will land here, on this device.</p>
             </div>
+            <p class="recent-no-match" id="recent-no-match" hidden>
+              No saved checks match that search.
+            </p>
             <ul class="recent-list" id="recent-list"></ul>
+            <button id="recent-more" class="text-button text-button--small recent-more" type="button" hidden>
+              Show more
+            </button>
             <p class="recent-foot" id="recent-foot">Saved in this browser only.</p>
           </section>
 
@@ -388,6 +426,7 @@
       </div>
       <p class="footer-note">
         Reputation data from VirusTotal. No tool can promise perfect safety.
+        <span class="build-stamp" id="build-stamp">build __ASSET_VERSION__</span>
       </p>
       <nav class="footer-nav" aria-label="Footer">
         <a href="/docs">API docs</a>

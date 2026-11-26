@@ -6,6 +6,12 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- Clipboard paste button in the scan form, shown only where the browser exposes
+  the Clipboard API.
+- Search and verdict filters (All / Safe / Careful / Danger) over recent checks,
+  with a no-match state and a "Show more" control instead of a fixed list.
+- Content-hashed static asset URLs (`?v=<fingerprint>`) and a build stamp, so a
+  deploy busts a browser's cached CSS and JS without a manual hard refresh.
 - Risk-score backfill (`scripts.backfill_risk_scores`) that recomputes both the
   `risk_score` column and the `normalized_data` blob after a scoring-rule change,
   with a dry-run mode, batched writes, and malformed rows skipped and counted.
@@ -29,6 +35,9 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- Static assets and the UI shell now send `Cache-Control: no-cache`, so browsers
+  revalidate instead of serving stale CSS/JS from heuristic caching. The ETag
+  still makes the common case a 304.
 - API key comparison now evaluates every configured key without short-circuiting,
   so response timing does not reveal which key matched.
 - Missing `X-API-Key` returns the app's own 401 envelope with

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -11,7 +12,7 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from redis.asyncio import Redis as AsyncRedis
 
@@ -31,6 +32,36 @@ from app.services.cache import AsyncCache
 logger = logging.getLogger(__name__)
 settings = get_settings()
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+
+def _asset_version() -> str:
+    """Short fingerprint of the static assets, so a deploy busts caches."""
+
+    digest = hashlib.sha1()
+    for name in ("styles.css", "app.js"):
+        path = STATIC_DIR / name
+        try:
+            digest.update(path.read_bytes())
+        except OSError:
+            digest.update(name.encode())
+    return digest.hexdigest()[:10]
+
+
+def _index_html() -> str:
+    """Serve the UI shell with content-hashed asset URLs.
+
+    The asset URLs change whenever the CSS or JS changes, so a browser holding
+    a stale copy of this page still asks for a URL it has never seen and picks
+    up the new files without a manual hard refresh.
+    """
+
+    html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    version = _asset_version()
+    return (
+        html.replace("/static/styles.css", f"/static/styles.css?v={version}")
+        .replace("/static/app.js", f"/static/app.js?v={version}")
+        .replace("__ASSET_VERSION__", version)
+    )
 
 
 @asynccontextmanager
@@ -134,12 +165,12 @@ def create_app() -> FastAPI:
         return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
     @application.get("/r/{report_id}", include_in_schema=False)
-    async def report_permalink(report_id: UUID) -> FileResponse:
-        return FileResponse(STATIC_DIR / "index.html")
+    async def report_permalink(report_id: UUID) -> HTMLResponse:
+        return HTMLResponse(_index_html())
 
     @application.get("/", include_in_schema=False)
-    async def index() -> FileResponse:
-        return FileResponse(STATIC_DIR / "index.html")
+    async def index() -> HTMLResponse:
+        return HTMLResponse(_index_html())
 
     @application.get("/favicon.ico", include_in_schema=False)
     async def favicon() -> FileResponse:
