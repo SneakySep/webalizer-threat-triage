@@ -34,6 +34,13 @@ def integration_engine() -> Iterator[Engine]:
         yield engine
     finally:
         Base.metadata.drop_all(engine)
+        # These tests build the schema from metadata, not from migrations. If a
+        # previous run left an alembic_version row behind, the database would
+        # claim to be at head while the tables are gone, and a later
+        # `alembic upgrade head` would silently do nothing. Clear it so the
+        # database is left in a state migrations can actually act on.
+        with engine.begin() as connection:
+            connection.execute(text("DROP TABLE IF EXISTS alembic_version"))
         engine.dispose()
 
 
